@@ -1,0 +1,6 @@
+# Olympus DR Series (07b4:0256): let the logged-in user read/claim the device
+# via nusb (this is what enables detaching usbhid from IF0/IF5/IF6 rootless).
+SUBSYSTEM=="usb", ATTR{idVendor}=="07b4", ATTR{idProduct}=="0256", TAG+="uaccess", MODE="0660"
+
+# Allow users in the `input` group to create uinput virtual devices (recmic run).
+KERNEL=="uinput", GROUP="input", MODE="0660"
