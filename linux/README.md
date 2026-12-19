@@ -4,15 +4,16 @@ Reads the Olympus DR Series (`07b4:0256`) raw HID reports with
 [`nusb`](https://crates.io/crates/nusb) and performs actions through a
 `uinput` virtual keyboard/mouse, so the device itself never reaches Hyprland.
 
-## One-time setup (as root)
+## One-time setup
 
 ```sh
-sudo cp udev/99-recmic.rules /etc/udev/rules.d/
-sudo udevadm control --reload && sudo udevadm trigger
-sudo usermod -aG input $USER
-# log out and back in, then re-plug the mic
+sudo ./scripts/install-udev.sh $USER
+# then: log out and back in once (input group), and re-plug the mic
 getent group input   # should list $USER
 ```
+
+The script installs `udev/99-recmic.rules`, adds you to `input`, and reloads
+udev — see the script for the exact steps; don't hand-run them.
 
 ## Usage
 
@@ -28,7 +29,8 @@ carries no report IDs). Linux-calibrated identities and `run` actions:
 |---|---|---|
 | B2 / B1 / B5 | slide: 播放 / 停止 / 录制 | logged only |
 | **B12** | **slide spring: 快退** | push-to-talk: hold = RightAlt down, spring-back = up (drives the system dictation IME) |
-| B3 / B4 | body 上翻 / 下翻 | Enter / wheel down (repeat on hold) |
+| B3 | body 上翻 (REW) | Enter |
+| B4 | body 下翻 (FF) | wheel down: one notch on press, repeats on hold |
 | B11 | NEW | Esc |
 | B13 / B14 | volume rocker | logged only |
 | B15 / B16 | F1 / F2 | Ctrl+C / types `continue` |

@@ -1,8 +1,8 @@
 """
 Print current media-key state snapshot from HID reports.
 
-Usage:
-  c:/VoiceWork/.venv/Scripts/python.exe print_current_state.py --duration 3
+Usage (from the windows/ directory):
+  .venv\\Scripts\\python.exe print_current_state.py --duration 3
 """
 
 from __future__ import annotations

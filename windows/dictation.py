@@ -5,6 +5,19 @@ Workflow:
   1. Hold FAST_BACKWARD on the device  → starts audio capture
   2. Release FAST_BACKWARD             → stops capture, runs ASR, types result
 
+Key actions on press (Windows bindings; button identity B<N> per
+docs/report_descriptor.md, the tuples below are B-number + pywinusb's 1-byte
+report-ID prefix — see linux/README.md for the Linux action table):
+  FAST_BACKWARD (B12)  hold to record, release to transcribe/type
+  NEW (B11)            Esc
+  F1 (B15)             Ctrl+C
+  F2 (B16)             type 'continue'
+  F3 (B20)             Ctrl+Enter
+  F4 (B23)             Backspace; hold repeats (F4_REPEAT_DELAY/INTERVAL)
+  REW (B3)             Enter
+  FF (B4)              scroll down 4 notches (one shot per press)
+  INSERT_OVER (B25)    scroll up 4 notches (one shot per press)
+
 Audio input:
   Captured from the recorder's own USB audio interface, matched by --device
   (default: the first input whose name contains "Microphone Contr").  Windows can

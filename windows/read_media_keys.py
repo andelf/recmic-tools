@@ -10,6 +10,7 @@ from __future__ import annotations
 import argparse
 import json
 import time
+from pathlib import Path
 from typing import Dict, Set, Tuple
 
 import pywinusb.hid as hid
@@ -288,7 +289,7 @@ def main():
         help="Comma-separated key labels for calibration",
     )
     parser.add_argument("--capture-window", type=float, default=5.0, help="Capture seconds per key in calibration")
-    parser.add_argument("--mapping-out", default="media_key_mapping.json", help="Output JSON path for calibration result")
+    parser.add_argument("--mapping-out", default=str(Path(__file__).resolve().parent / "media_key_mapping.json"), help="Output JSON path for calibration result")
     args = parser.parse_args()
 
     if args.calibrate:

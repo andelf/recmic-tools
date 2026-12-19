@@ -7,6 +7,9 @@ from pathlib import Path
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
 
 import shot
+
+LOGS = Path(__file__).resolve().parent.parent.parent / "logs"
+LOGS.mkdir(exist_ok=True)
 from overlay import create_overlay, WIDTH, HEIGHT
 
 ov = create_overlay()
@@ -25,21 +28,21 @@ for name, lvl in (("lvl25", 0.25), ("lvl50", 0.50), ("lvl85", 0.85)):
         ov.tick(lvl)
         ov.root.update()
         time.sleep(0.014)
-    shot.grab(f"logs/{name}.bmp", crop)
+    shot.grab(f"{LOGS}/{name}.bmp", crop)
 
 ov.show_thinking()
 for _ in range(40):
     ov.tick(0.0)
     ov.root.update()
     time.sleep(0.014)
-shot.grab("logs/think.bmp", crop)
+shot.grab(f"{LOGS}/think.bmp", crop)
 
 ov.show_done()
 for _ in range(10):
     ov.tick(0.0)
     ov.root.update()
     time.sleep(0.014)
-shot.grab("logs/done.bmp", crop)
+shot.grab(f"{LOGS}/done.bmp", crop)
 
 ov.shutdown()
 print("ok")

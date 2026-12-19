@@ -7,6 +7,9 @@ from pathlib import Path
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
 
 import shot
+
+LOGS = Path(__file__).resolve().parent.parent.parent / "logs"
+LOGS.mkdir(exist_ok=True)
 from dictation import AudioCapture
 from overlay import create_overlay, HEIGHT, WIDTH
 
@@ -31,7 +34,7 @@ while True:
     ov.tick(lvl)
     ov.root.update()
     if t > 1.2 and shots < 3 and int(t * 10) % 12 == 0:
-        shot.grab(f"logs/live{shots}.bmp", crop)
+        shot.grab(f"{LOGS}/live{shots}.bmp", crop)
         shots += 1
     if t > 4.0:
         break
@@ -46,14 +49,14 @@ for _ in range(60):
     ov.tick(0)
     ov.root.update()
     time.sleep(TICK)
-shot.grab("logs/live_think.bmp", crop)
+shot.grab(f"{LOGS}/live_think.bmp", crop)
 
 ov.show_done()
 for _ in range(12):
     ov.tick(0)
     ov.root.update()
     time.sleep(TICK)
-shot.grab("logs/live_done.bmp", crop)
+shot.grab(f"{LOGS}/live_done.bmp", crop)
 
 ov.shutdown()
 print("[test] ok")

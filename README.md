@@ -17,7 +17,6 @@ linux/     the Linux tool (Rust): `recmic` — raw HID via nusb, actions via
            uinput; see linux/README.md
 asr/       the shared ASR backend (HTTP gateway + GPU-box server). Not
            Windows-specific: remote_server.py runs on a Linux box
-config     deliberately absent for now — see "Config-driven mappings" below
 ```
 
 All Windows commands below assume `cd windows` first; the Linux tool is built
@@ -39,8 +38,8 @@ Primary workflow on Windows (`windows/`):
     falls back to local SenseVoice when that host is unreachable.
   - See `asr/README.md` for the API and tuning knobs.
 - `read_media_keys.py`
-  - Real-time HID reader and bitmask parser.
-  - Source of truth for current button-bit mapping.
+  - Real-time HID reader and bitmask parser; the calibration runner.
+  - Button identity itself: `docs/report_descriptor.md`.
 - `keys_monitor.py`
   - Human-readable state transitions for key validation.
 - `print_current_state.py`
@@ -54,26 +53,24 @@ Primary workflow on Windows (`windows/`):
   - `test_live.py`: real microphone → indicator, still no HID device needed.
   - `shot.py`: tiny ctypes screen grabber (writes 24-bit BMP, no Pillow).
 
-## Key Actions (same on both platforms)
+## Key Actions
 
 Buttons are identified by the 32-button bitmap documented in
 [`docs/report_descriptor.md`](docs/report_descriptor.md) — the Windows and
 Linux tools refer to the very same physical buttons (Windows byte indexes are
 just shifted by pywinusb's 1-byte report-ID prefix).
 
-Actions configured in `windows/dictation.py`; `linux/` matches where it can:
+The per-platform action tables live next to the code that implements them:
 
-- `FAST_BACKWARD` (slide spring 快退): Windows — hold to record, release to
-  transcribe/type via the ASR gateway. Linux — hold pushes **RightAlt** down
-  (spring-back releases), i.e. it drives the system dictation IME directly.
-- `NEW` and `BACK`: send `Esc`.
-- `F1`: sends `Ctrl+C`.
-- `F2`: types `continue`.
-- `F3`: sends `Ctrl+Enter`.
-- `F4`: sends `Backspace` once on press; holding repeats (0.4 s delay, ~22/s).
-- `REW`: sends `Enter`.
-- `FF`: mouse wheel down (press = one notch, hold repeats).
-- `INSERT_OVER`: mouse wheel up (press = one notch, hold repeats).
+- Windows: `windows/dictation.py` module docstring (constants at `FAST_BACKWARD`…).
+- Linux: `linux/README.md` binding table (implemented in `linux/src/main.rs`).
+
+Where they differ: dictation itself (Windows runs the in-process ASR pipeline
+on `FAST_BACKWARD`; Linux just pushes RightAlt for the system dictation IME),
+the scroll wheels (Windows fires one 4-notch scroll per press; Linux does one
+notch on press and repeats while held), and `BACK`→Esc (Linux only). The rest
+(NEW/Esc, F1/Ctrl+C, F2/type, F3/Ctrl+Enter, F4/hold-repeat Backspace,
+REW/Enter) matches.
 
 **Config-driven mappings** are deliberately not implemented yet: the bindings
 above are stable, and a shared config file would need Windows-side changes I
@@ -279,8 +276,8 @@ detection and inverse text normalisation (ITN).
 
 Single binary `recmic`: claims the panel (IF0) and boot-keyboard (IF6) HID
 interfaces away from `usbhid` with [`nusb`](https://crates.io/crates/nusb),
-decodes the 32-button bitmap, and performs the actions above through a
-`uinput` virtual device. The trackball (IF5) and the audio interfaces stay
+decodes the 32-button bitmap, and performs its button actions (table in
+`linux/README.md`) through a `uinput` virtual device. The trackball (IF5) and the audio interfaces stay
 with the kernel, so scrolling and the mic capsule keep working natively.
 
 ```sh

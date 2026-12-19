@@ -4,7 +4,7 @@ sherpa-onnx
 sounddevice
 pynput
 
-# ASR gateway (asr_service/gateway.py)
+# ASR gateway (asr/gateway.py)
 fastapi
 uvicorn[standard]
 python-multipart

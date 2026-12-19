@@ -6,8 +6,9 @@ no detach, no cleanup needed. Run with sudo (hidraw nodes are 0600 root).
 
 Prints, for every report:
   + elapsed seconds, which interface, full hex payload
-  + for IF0 (button panel): state deltas as Button N +/- (bits 1-32 over
-    bytes 0-3), with byte0 bits shown as MODE1..8 (suspected mode/state byte)
+  + for IF0 (button panel): state deltas as BTN n DOWN/up — buttons 1-32 are
+    bits of bytes 0-3 (see docs/report_descriptor.md; byte 0 holds the slide
+    detents B1/B2/B5 and B12's neighbours, it is NOT a mode byte)
 """
 import glob, os, re, select, sys, time
 
@@ -66,20 +67,12 @@ def main():
                 hx = " ".join(f"{b:02X}" for b in data)
                 if ifn == 0:
                     cur = button_set(data, 4)
-                    mode = {b for b in cur if b <= 8}
-                    btns = cur - mode
                     pcur = prev.get(0, set())
-                    pmode = {b for b in pcur if b <= 8}
-                    pbtns = pcur - pmode
                     print(f"{ts()} if0 [{hx[:12]} ...]", flush=True)
-                    for b in sorted(btns - pbtns):
+                    for b in sorted(cur - pcur):
                         print(f"    BTN{b:>2} DOWN", flush=True)
-                    for b in sorted(pbtns - btns):
+                    for b in sorted(pcur - cur):
                         print(f"    BTN{b:>2} up  ", flush=True)
-                    for b in sorted(mode - pmode):
-                        print(f"    MODE{b} +     ", flush=True)
-                    for b in sorted(pmode - mode):
-                        print(f"    MODE{b} -     ", flush=True)
                     prev[0] = cur
                 elif ifn == 5:  # mouse interface: buttons, dx, dy, wheel
                     btn = data[0] if data else 0

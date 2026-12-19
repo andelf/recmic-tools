@@ -38,6 +38,11 @@ systemctl --user restart asr-qwen    # 重启
 tail -f /opt/voice/logs/asr_server.log
 ```
 
+注:unit 的 `WorkingDirectory`/`ExecStart` 指向 gpu-box 上的部署目录
+`/opt/voice/asr_service`——那是部署时的旧目录名,仓库目录改名 `asr/` 后
+重新部署时仍 rsync 到该路径(或同步改 unit 并 `daemon-reload`)。改错这里
+的后果很隐蔽:unit 起不来,网关只会静默降级到本地 SenseVoice。
+
 端口 8790，ufw 已放行 `<lan-subnet>`。
 
 ### 2. 本机网关

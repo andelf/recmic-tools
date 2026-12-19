@@ -35,8 +35,8 @@ Windows 主工作流（`windows/`）：
     该主机不可达时降级到本地 SenseVoice。
   - API 与调参说明见 `asr/README.md`。
 - `read_media_keys.py`
-  - 实时 HID 读取器及位掩码解析器。
-  - 当前按键位映射的权威来源。
+  - 实时 HID 读取器及位掩码解析器;校准流程入口。
+  - 按键身份权威表:`docs/report_descriptor.md`。
 - `keys_monitor.py`
   - 用于按键验证的人类可读状态转换输出。
 - `print_current_state.py`
@@ -50,26 +50,19 @@ Windows 主工作流（`windows/`）：
   - `test_live.py`：真实麦克风 → 指示器，同样不需要 HID 设备。
   - `shot.py`：极简 ctypes 截图工具（输出 24 位 BMP，不依赖 Pillow）。
 
-## 按键动作（两端一致）
+## 按键动作
 
 按键身份以 32 按钮位图编号为准，权威对照表见
 [`docs/report_descriptor.md`](docs/report_descriptor.md)——Windows 与 Linux
 操作的是同一批物理按键（Windows 的字节下标只是被 pywinusb 的 1 字节
 report-ID 前缀整体平移了 1）。
 
-`windows/dictation.py` 中配置；`linux/` 在能力范围内保持一致：
-
-| 按键            | Windows 动作 | Linux 动作 |
-|-----------------|--------------|------------|
-| `FAST_BACKWARD` | 按住录音，松开转写并输入 | 按住＝按下 RightAlt、回弹＝松开（驱动系统语音输入法 push-to-talk） |
-| `NEW` / `BACK`  | 发送 `Esc`   | 发送 `Esc` |
-| `F1`            | 发送 `Ctrl+C` | 同左 |
-| `F2`            | 输入文本 `continue` | 同左 |
-| `F3`            | 发送 `Ctrl+Enter` | 同左 |
-| `F4`            | 按下删一个字符；按住 0.4 秒后连发（约 22 次/秒） | 同左 |
-| `REW`           | 发送 `Enter` | 同左 |
-| `FF`            | 按下滚一格；按住连续下滚 | 同左 |
-| `INSERT_OVER`   | 按下滚一格；按住连续上滚 | 同左 |
+各平台的动作表放在实现它的代码旁边：Windows 见 `windows/dictation.py` 模块
+docstring，Linux 见 `linux/README.md`。两端一致的：NEW→Esc、F1→Ctrl+C、
+F2→输入 `continue`、F3→Ctrl+Enter、F4→删除（按住连发）、REW→Enter。
+不同的：`FAST_BACKWARD`（Windows 走内置 ASR 管线；Linux 只按 RightAlt 交给
+系统输入法）、`FF`/`INSERT_OVER`（Windows 每按一次滚 4 格、不连发；Linux
+按下一格、按住连滚）、`BACK`→Esc（仅 Linux）。
 
 **配置文件式改键暂不实现**：现有映射已稳定，且共享配置文件需要改动 Windows
 端代码、而开发机是 Linux 无法验证。设计思路（按按钮编号索引、各端自带字节
@@ -267,7 +260,7 @@ sherpa-onnx-sense-voice-zh-en-ja-ko-yue-2024-07-17.tar.bz2
 
 单个二进制 `recmic`:用 [`nusb`](https://crates.io/crates/nusb) 把面板(IF0)和
 boot 键盘(IF6)两个 HID 接口从 `usbhid` 手里抢过来,解码 32 按钮位图,再通过
-`uinput` 虚拟设备执行上面的按键动作。轨迹球(IF5)和音频接口留在内核手里,
+`uinput` 虚拟设备执行按键动作(表见 `linux/README.md`)。轨迹球(IF5)和音频接口留在内核手里,
 滚动和麦克风收音照常原生工作。
 
 ```sh
