@@ -11,3 +11,6 @@ logs/
 
 # One-off scratch analysis scripts
 docs/analysis/_tmp_*.py
+
+# Generated calibration artifacts
+windows/media_key_mapping.json

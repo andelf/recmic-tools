@@ -1,6 +1,6 @@
 #!/bin/sh
 # Install recmic udev rules and grant the invoking user access.
-# Run via: pkexec ./scripts/install-udev.sh   (or sudo, from a terminal)
+# Run via: pkexec ./scripts/install-udev.sh <username>   (or sudo, from a terminal)
 set -eu
 
 here=$(cd "$(dirname "$0")/.." && pwd)

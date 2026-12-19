@@ -165,7 +165,7 @@ windows\.venv\Scripts\python.exe asr\smoke_test.py   # 从仓库根目录
   SenseVoice 输出简体（`开放时间早上9点至下午5点。`）。这是模型行为差异，不是 bug；
   如果下游必须统一简体，在网关返回前加一步 opencc 转换即可。
 - **数字写法**：Qwen3 倾向中文数字（「两点」），SenseVoice 用阿拉伯数字（「2点」）。
-- **首字**：`download.pytorch.org` 在这台机上只有 75 KB/s，重装环境时走清华/阿里镜像。
+- **装机下载**：`download.pytorch.org` 在这台机上只有 75 KB/s，重装环境时走清华/阿里镜像。
 
 ## 相关文件
 

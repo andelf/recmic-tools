@@ -78,8 +78,8 @@ Replace byte/mask per `byte=(N-1)//8, mask=1<<((N-1)%8)`:
 | B21 | 2, 0x10 | MOUSE_LEFT | trackball left click (mirrored in panel report) |
 | B22 | 2, 0x20 | MOUSE_RIGHT | trackball right click (mirrored in panel report) |
 | B23 | 2, 0x40 | F4 | front key F4 |
-| B24 | 3, 0x01 | BACK | rear button |
-| B25 | 3, 0x02 | INSERT_OVER | insert/over |
+| B24 | 2, 0x80 | BACK | rear button |
+| B25 | 3, 0x01 | INSERT_OVER | insert/over |
 
 Cross-check against the Windows tuples in `dictation.py` (+1 byte shift):
 NEW=(2,0x04)✓ F1=(2,0x40)✓ F2=(2,0x80)✓ F3=(3,0x08)✓ F4=(3,0x40)✓

@@ -6,7 +6,7 @@ This repository contains practical tools and reverse-engineering scripts for an 
 
 ## Repository Layout
 
-Three trees plus shared pieces:
+Two tool trees, plus research and a shared service:
 
 ```
 docs/      research material — report-descriptor decode, button map, protocol
@@ -32,11 +32,11 @@ Primary workflow on Windows (`windows/`):
   - Shows a floating on-screen indicator while recording (see below).
 - `overlay.py`
   - The always-on-top translucent "pill" that visualises the microphone level.
-  - Standalone tkinter + ctypes; no extra dependency.
+  - Standalone tkinter + ctypes; the one dependency is numpy (SDF rasterising).
 - `asr/` (top level — shared, not Windows-specific)
   - HTTP ASR service. Prefers Qwen3-ASR on the GPU box (`<gpu-box-ip>`),
     falls back to local SenseVoice when that host is unreachable.
-  - See `asr/README.md` for the API and tuning knobs.
+  - See `asr/README.md` (in Chinese) for the API and tuning knobs.
 - `read_media_keys.py`
   - Real-time HID reader and bitmask parser; the calibration runner.
   - Button identity itself: `docs/report_descriptor.md`.
@@ -74,8 +74,9 @@ REW/Enter) matches.
 
 **Config-driven mappings** are deliberately not implemented yet: the bindings
 above are stable, and a shared config file would need Windows-side changes I
-cannot test from Linux. The plan (button-number keyed, per-platform byte
-offset) is recorded in `docs/` when someone wants to pick it up.
+cannot test from Linux. The shape of it (key by button number; per-platform
+byte offset — the coordinate note in `docs/report_descriptor.md` is the
+groundwork) waits in Roadmap P2 of `linux/README.md`.
 
 ## Current Device / Protocol Findings
 
@@ -95,13 +96,17 @@ offset) is recorded in `docs/` when someone wants to pick it up.
 Windows:
 
 - OS: Windows, Python 3.12
-- Local `.venv` — created under `windows/` by `create_dictation_shortcut.py`
+- Local `.venv` — created under `windows/` by `create_dictation_shortcut.py`,
+  activate it (`.venv\Scripts\activate`) before running anything
 
 Dependencies are listed in `windows/requirements.txt`.
 
 ```powershell
 python -m pip install -r .\requirements.txt
 ```
+
+Linux: Rust stable + a one-time udev setup; the tool and its binding table
+are documented in `linux/README.md`.
 
 Main packages:
 
@@ -110,6 +115,7 @@ Main packages:
 - `sounddevice`
 - `numpy`
 - `pynput`
+- `fastapi` / `uvicorn` / `python-multipart` / `soundfile` (ASR gateway)
 
 ## On-Screen Recording Indicator
 
@@ -190,6 +196,7 @@ Create environment + install deps + desktop shortcut:
 
 ```powershell
 python .\create_dictation_shortcut.py
+.\.venv\Scripts\activate        # every command below expects the venv
 ```
 
 Monitor HID reports:
@@ -262,11 +269,13 @@ python .\dictation.py --no-gateway-autostart   # probe but never spawn
 
 ## ASR Model Setup
 
-Download and extract SenseVoice, or point `--model-dir` at an existing copy:
+Download and extract SenseVoice into the default `--model-dir`
+(`~/.local/share/picc/sherpa-onnx-sense-voice-zh-en-ja-ko-yue-int8-2024-07-17`),
+or point `--model-dir` at an existing copy:
 
 ```
 https://github.com/k2-fsa/sherpa-onnx/releases/tag/asr-models
-sherpa-onnx-sense-voice-zh-en-ja-ko-yue-2024-07-17.tar.bz2
+sherpa-onnx-sense-voice-zh-en-ja-ko-yue-int8-2024-07-17.tar.bz2
 ```
 
 Covers Chinese, English, Japanese, Korean and Cantonese with automatic language
@@ -284,8 +293,12 @@ with the kernel, so scrolling and the mic capsule keep working natively.
 cd linux
 sudo ./scripts/install-udev.sh $USER     # one-time uaccess + uinput rules
 cargo build --release
-sudo ./target/release/recmic monitor     # press keys, see BTN numbers
-sudo ./target/release/recmic run         # mapped actions live
+./target/release/recmic monitor          # press keys, see BTN numbers
+./target/release/recmic run              # mapped actions live
+```
+
+Rootless once the udev rules + `input` group are in effect (logout + re-plug);
+prepend `sudo` only before that.
 ```
 
 `monitor` is the calibration tool (port of `keys_monitor.py`); `run` replaces

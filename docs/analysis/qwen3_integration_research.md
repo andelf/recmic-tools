@@ -1,3 +1,6 @@
+> 状态(2026-12 更新):早期调研,结论已被部分取代——上线的网关确实把 Qwen3-ASR
+> (gpu-box 上的 asr/remote_server.py)作为首选引擎、SenseVoice 兜底;当年否决的是"在本地
+> Windows 上直接跑 Qwen3 主线模型",与本仓库现在的远端优先方案不冲突。
 # Qwen3 / Qwen3-Omni 接入快速调研（面向当前听写项目）
 
 ## 1. 结论先看

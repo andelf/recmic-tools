@@ -6,13 +6,13 @@
 
 ## 仓库结构
 
-三棵主树 + 共享件：
+两个工具端 + 调研档案 + 共享服务：
 
 ```
 docs/      调研资料 —— 报告描述符解码、按键对照表、协议笔记、分析脚本、USB 抓包
 windows/   Windows 端（Python）：听写运行时、HID 读取器、悬浮指示器、安装助手；
            .venv 也建在这里
-linux/     Linux 端（Rust）：`recmic` —— nusb 裸 HID + uinput 动作；见 linux/README.md
+linux/     Linux 端（Rust）：`recmic` —— nusb 裸 HID + uinput 动作；见 linux/README.md（英文）
 asr/       共享 ASR 后端（HTTP 网关 + GPU 主机服务）。并非 Windows 专属：
            remote_server.py 就跑在 Linux 机器上
 ```
@@ -29,7 +29,7 @@ Windows 主工作流（`windows/`）：
   - 录音期间在屏幕上显示悬浮指示器（见下文）。
 - `overlay.py`
   - 始终置顶的半透明胶囊浮窗，用于可视化麦克风电平。
-  - 独立实现（tkinter + ctypes），不引入额外依赖。
+  - 独立实现（tkinter + ctypes），唯一的额外依赖是 numpy（距离场光栅化）。
 - `asr/`（位于顶层——跨平台共享，不属于 Windows 端）
   - HTTP 语音识别服务。优先使用 GPU 主机（`<gpu-box-ip>`）上的 Qwen3-ASR，
     该主机不可达时降级到本地 SenseVoice。
@@ -65,8 +65,9 @@ F2→输入 `continue`、F3→Ctrl+Enter、F4→删除（按住连发）、REW�
 按下一格、按住连滚）、`BACK`→Esc（仅 Linux）。
 
 **配置文件式改键暂不实现**：现有映射已稳定，且共享配置文件需要改动 Windows
-端代码、而开发机是 Linux 无法验证。设计思路（按按钮编号索引、各端自带字节
-偏移常量）已记录在 `docs/`，以后想捡起来随时可以。
+端代码、而开发机是 Linux 无法验证。设计思路(按按钮编号索引、各端自带字节偏移
+常量)的坐标基础见 `docs/report_descriptor.md` 的 Windows↔Linux 一节,落地
+入口是 `linux/README.md` 的 Roadmap P2。
 
 ## 设备/协议发现
 
@@ -178,6 +179,7 @@ python .\dictation.py --device "High Definition"  # 或按名称子串匹配
 
 ```powershell
 python .\create_dictation_shortcut.py
+.\.venv\Scripts\activate        # 下面所有命令都假定已激活虚拟环境
 ```
 
 **监控 HID 报文：**
@@ -247,11 +249,13 @@ python .\dictation.py --no-gateway-autostart   # 只探测，不启动
 
 ## ASR 模型设置
 
-下载并解压 SenseVoice 模型（或通过 `--model-dir` 参数指定路径）：
+下载并解压 SenseVoice 到默认 `--model-dir`（即
+`~/.local/share/picc/sherpa-onnx-sense-voice-zh-en-ja-ko-yue-int8-2024-07-17`，
+Windows 上为 `%USERPROFILE%\.local\share\picc\...`），或用 `--model-dir` 指定路径：
 
 ```
 https://github.com/k2-fsa/sherpa-onnx/releases/tag/asr-models
-sherpa-onnx-sense-voice-zh-en-ja-ko-yue-2024-07-17.tar.bz2
+sherpa-onnx-sense-voice-zh-en-ja-ko-yue-int8-2024-07-17.tar.bz2
 ```
 
 支持中文、英文、日语、韩语、粤语，自动语言检测，并带有 ITN（逆文本规范化）。
@@ -267,9 +271,11 @@ boot 键盘(IF6)两个 HID 接口从 `usbhid` 手里抢过来,解码 32 按钮�
 cd linux
 sudo ./scripts/install-udev.sh $USER     # 一次性:uaccess + uinput 规则
 cargo build --release
-sudo ./target/release/recmic monitor     # 按按键,看 BTN 编号
-sudo ./target/release/recmic run         # 映射动作生效
+./target/release/recmic monitor          # 按按键,看 BTN 编号
+./target/release/recmic run              # 映射动作生效
 ```
+
+udev 规则 + `input` 组生效(注销重登、重插设备)后**无需 sudo**;那之前先加 `sudo`。
 
 `monitor` 是校准工具(`keys_monitor.py` 的移植);`run` 顶替 `dictation.py`
 但不含内置 ASR——听写本身交给系统语音输入法(快退弹性档＝按住 RightAlt)。

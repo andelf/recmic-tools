@@ -45,9 +45,11 @@ ASR routing:
                       probe the gateway but never start one
 
 Model setup (only needed for the in-process fallback):
-  Download and extract to the workspace (or pass --model-dir):
+  Download and extract under the default --model-dir
+    (~/.local/share/picc/sherpa-onnx-sense-voice-zh-en-ja-ko-yue-int8-2024-07-17,
+    i.e. %USERPROFILE%\\.local\\share\\picc\\... on Windows), or pass --model-dir:
     https://github.com/k2-fsa/sherpa-onnx/releases/tag/asr-models
-    sherpa-onnx-sense-voice-zh-en-ja-ko-yue-2024-07-17.tar.bz2
+    sherpa-onnx-sense-voice-zh-en-ja-ko-yue-int8-2024-07-17.tar.bz2
 
 Requirements:
     pip install sherpa-onnx sounddevice numpy pynput pywinusb
