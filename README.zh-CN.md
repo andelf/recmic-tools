@@ -31,7 +31,7 @@ Windows 主工作流（`windows/`）：
   - 始终置顶的半透明胶囊浮窗，用于可视化麦克风电平。
   - 独立实现（tkinter + ctypes），唯一的额外依赖是 numpy（距离场光栅化）。
 - `asr/`（位于顶层——跨平台共享，不属于 Windows 端）
-  - HTTP 语音识别服务。优先使用 GPU 主机（`<gpu-box-ip>`）上的 Qwen3-ASR，
+  - HTTP 语音识别服务。优先使用 GPU 主机（`<gpu-box>`）上的 Qwen3-ASR，
     该主机不可达时降级到本地 SenseVoice。
   - API 与调参说明见 `asr/README.md`。
 - `read_media_keys.py`
@@ -213,7 +213,7 @@ python .\dictation.py
 curl -F "file=@sample.wav" http://127.0.0.1:8799/asr
 ```
 
-路由逻辑：`POST /asr` 优先请求 `<gpu-box-ip>:8790` 上的 Qwen3-ASR（RTX 5080），
+路由逻辑：`POST /asr` 优先请求 `<gpu-box>:8790` 上的 Qwen3-ASR（RTX 5080），
 主机不可达时降级到本地 SenseVoice int8。熔断器会阻止网关在远端不可达期间
 为每个请求反复支付连接超时。响应体带有 `engine` 与 `fallback` 字段，
 调用方可据此判断本次由哪个引擎完成。

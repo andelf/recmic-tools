@@ -11,7 +11,7 @@
         ▼
   本机网关  127.0.0.1:8799          asr/gateway.py
         │
-        ├── ① 优先  gpu-box Qwen3-ASR   <gpu-box-ip>:8790   （RTX 5080, sm_120）
+        ├── ① 优先  gpu-box Qwen3-ASR   <gpu-box>:8790   （RTX 5080, sm_120）
         │        失败 → 熔断、冷却、自动探测恢复
         │
         └── ② 兜底  本机 SenseVoice   进程内 sherpa-onnx int8（CPU，无网络依赖）
@@ -43,7 +43,7 @@ tail -f /opt/voice/logs/asr_server.log
 重新部署时仍 rsync 到该路径(或同步改 unit 并 `daemon-reload`)。改错这里
 的后果很隐蔽:unit 起不来,网关只会静默降级到本地 SenseVoice。
 
-端口 8790，ufw 已放行 `<lan-subnet>`。
+端口 8790,ufw 只放行自家管理网段(具体网段不入库,直接在 gpu-box 上配置)。
 
 ### 2. 本机网关
 
@@ -93,7 +93,7 @@ windows\.venv\Scripts\python.exe asr\smoke_test.py   # 从仓库根目录
   "duration_s": 6.64,
   "elapsed_ms": 314,
   "engine": "qwen3-asr",
-  "engine_detail": "Qwen3-ASR-0.6B @ <gpu-box-ip>",
+  "engine_detail": "Qwen3-ASR-0.6B @ <gpu-box>",
   "backend": "cuda",
   "fallback": false,
   "upstream_error": null,
@@ -130,7 +130,7 @@ windows\.venv\Scripts\python.exe asr\smoke_test.py   # 从仓库根目录
 
 | 变量 | 默认 | 说明 |
 |---|---|---|
-| `QWEN_ASR_URL` | `http://<gpu-box-ip>:8790` | 远端服务地址 |
+| `QWEN_ASR_URL` | `http://<gpu-box>:8790` | 远端服务地址 |
 | `QWEN_ASR_CONNECT_TIMEOUT` | `2.5` | 连接超时（秒） |
 | `QWEN_ASR_TIMEOUT` | `8` | 推理读取超时（秒） |
 | `QWEN_ASR_PROBE_TIMEOUT` | `3` | 半开探测的读取超时 |

@@ -202,7 +202,7 @@ def main() -> None:
     parser.add_argument("--mode", choices=["hid", "pcap", "both"], default="both")
     parser.add_argument("--vid", type=lambda x: int(x, 0), default=TARGET_VID)
     parser.add_argument("--pid", type=lambda x: int(x, 0), default=TARGET_PID)
-    parser.add_argument("--pcap", default=r"C:\VoiceWork\usb233。.pcap")
+    parser.add_argument("--pcap", default=str(pathlib.Path(__file__).resolve().parent.parent / "captures" / "usb233.pcap"))
     parser.add_argument("--bus", type=int, default=1)
     parser.add_argument("--dev", type=int, default=3)
     parser.add_argument("--interval", type=float, default=0.2)

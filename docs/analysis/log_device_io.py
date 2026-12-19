@@ -185,8 +185,8 @@ def process_growth(
 
 def main():
     parser = argparse.ArgumentParser(description="Follow USBPcap file and log device read/write interactions")
-    parser.add_argument("--pcap", default=r"C:\VoiceWork\usb233。.pcap", help="USBPcap file path")
-    parser.add_argument("--out", default=r"C:\VoiceWork\device_io_log.jsonl", help="Output JSONL log file")
+    parser.add_argument("--pcap", default=str(pathlib.Path(__file__).resolve().parent.parent / "captures" / "usb233.pcap"), help="USBPcap file path")
+    parser.add_argument("--out", default=str(pathlib.Path(__file__).resolve().parent / "device_io_log.jsonl"), help="Output JSONL log file")
     parser.add_argument("--bus", type=int, default=1)
     parser.add_argument("--dev", type=int, default=3)
     parser.add_argument("--interval", type=float, default=0.2, help="Polling interval seconds")

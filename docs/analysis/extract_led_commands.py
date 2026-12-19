@@ -2,7 +2,7 @@ import struct
 import pathlib
 from collections import Counter
 
-PCAP_PATH = pathlib.Path(r"C:\VoiceWork\usb233。.pcap")
+PCAP_PATH = pathlib.Path(str(pathlib.Path(__file__).resolve().parent.parent / "captures" / "usb233.pcap"))
 TARGET_BUS = 1
 TARGET_DEV = 3
 

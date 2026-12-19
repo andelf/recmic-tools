@@ -19,9 +19,10 @@ usbmon packet header layout (48 bytes):
   (if CTRL+setup_flag==0: bytes 40-47 = setup packet, else nothing extra in header)
 """
 
+import pathlib
 import struct, collections, sys
 
-PCAP_FILE = r"c:\VoiceWork\usb-1.3.2.pcap"
+PCAP_FILE = str(pathlib.Path(__file__).resolve().parent.parent / "captures" / "usb-1.3.2.pcap")
 
 TRANSFER_TYPES = {0: "ISO", 1: "INT", 2: "CTRL", 3: "BULK"}
 EVENT_TYPES    = {ord('S'): "SUBMIT", ord('C'): "COMPLETE", ord('E'): "ERROR"}

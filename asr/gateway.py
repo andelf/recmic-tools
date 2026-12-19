@@ -1,5 +1,5 @@
 """
-Local ASR gateway — primary: Qwen3-ASR on gpu-box (<gpu-box-ip>), fallback: SenseVoice.
+Local ASR gateway — primary: Qwen3-ASR on your gpu-box (set QWEN_ASR_URL), fallback: SenseVoice.
 
 Why a gateway instead of calling the remote directly:
 
@@ -45,7 +45,7 @@ import numpy as np
 import soundfile as sf
 
 # ── configuration ────────────────────────────────────────────────────────────
-QWEN_URL = os.environ.get("QWEN_ASR_URL", "http://<gpu-box-ip>:8790").rstrip("/")
+QWEN_URL = os.environ.get("QWEN_ASR_URL", "http://gpu-box.invalid:8790").rstrip("/")
 # Separate connect and read budgets: a dead host must fail fast, while a long
 # clip still gets room to finish inference on the GPU box.
 QWEN_CONNECT_TIMEOUT = float(os.environ.get("QWEN_ASR_CONNECT_TIMEOUT", "2.5"))
@@ -54,7 +54,7 @@ QWEN_PROBE_TIMEOUT = float(os.environ.get("QWEN_ASR_PROBE_TIMEOUT", "3"))
 QWEN_HEALTH_TIMEOUT = float(os.environ.get("QWEN_ASR_HEALTH_TIMEOUT", "2.5"))
 
 _remote_parts = urlsplit(QWEN_URL)
-REMOTE_HOST = _remote_parts.hostname or "<gpu-box-ip>"
+REMOTE_HOST = _remote_parts.hostname or "gpu-box.invalid"
 REMOTE_PORT = _remote_parts.port or 80
 REMOTE_PREFIX = _remote_parts.path.rstrip("/")
 

@@ -22,7 +22,7 @@ import collections
 import re
 import pathlib
 
-PCAP_FILE = r"c:\VoiceWork\usb-1.3.2.pcap"
+PCAP_FILE = str(pathlib.Path(__file__).resolve().parent.parent / "captures" / "usb-1.3.2.pcap")
 
 XFER = {0: "ISO", 1: "INT", 2: "CTRL", 3: "BULK"}
 SETUP_REQ = {

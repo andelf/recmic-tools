@@ -16,7 +16,7 @@ def load_jsonl(path: pathlib.Path):
 
 def main():
     parser = argparse.ArgumentParser(description="Summarize device_io_log.jsonl")
-    parser.add_argument("--in", dest="in_path", default=r"C:\VoiceWork\device_io_log.jsonl")
+    parser.add_argument("--in", dest="in_path", default=str(pathlib.Path(__file__).resolve().parent / "device_io_log.jsonl"))
     args = parser.parse_args()
 
     p = pathlib.Path(args.in_path)

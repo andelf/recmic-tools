@@ -33,7 +33,7 @@ Audio input:
 
 ASR routing:
   By default audio is sent to the local ASR gateway (asr/gateway.py),
-  which prefers the Qwen3-ASR GPU box (<gpu-box-ip>) and falls back to the
+  which prefers the Qwen3-ASR GPU box (set QWEN_ASR_URL) and falls back to the
   in-process SenseVoice model. That gateway is started on a worker thread of
   this process, so there is no second process to lose track of — if this app is
   running, the gateway is running. If some *other* process already serves the

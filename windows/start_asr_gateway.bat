@@ -10,11 +10,11 @@ if not exist ".venv\Scripts\python.exe" (
 )
 
 set ASR_GATEWAY_PORT=8799
-REM Remote Qwen3-ASR: asr/gateway.py carries a built-in GPU-box default.
+REM Remote Qwen3-ASR: point QWEN_ASR_URL at your GPU box to enable
 REM Set QWEN_ASR_URL to override it, e.g.
-REM   set QWEN_ASR_URL=http://<gpu-host>:8790
+REM   setx QWEN_ASR_URL http://<gpu-host>:8790   (once, then reopen shells)
 if "%QWEN_ASR_URL%"=="" (
-    echo [*] QWEN_ASR_URL not set - gateway will use its built-in remote default.
+    echo [*] QWEN_ASR_URL not set - remote Qwen3-ASR disabled, local SenseVoice only.
 )
 
 echo [*] ASR gateway on http://127.0.0.1:%ASR_GATEWAY_PORT%

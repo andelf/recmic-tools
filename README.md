@@ -34,7 +34,7 @@ Primary workflow on Windows (`windows/`):
   - The always-on-top translucent "pill" that visualises the microphone level.
   - Standalone tkinter + ctypes; the one dependency is numpy (SDF rasterising).
 - `asr/` (top level — shared, not Windows-specific)
-  - HTTP ASR service. Prefers Qwen3-ASR on the GPU box (`<gpu-box-ip>`),
+  - HTTP ASR service. Prefers Qwen3-ASR on the GPU box (`<gpu-box>`),
     falls back to local SenseVoice when that host is unreachable.
   - See `asr/README.md` (in Chinese) for the API and tuning knobs.
 - `read_media_keys.py`
@@ -230,7 +230,7 @@ The recognition backend is now reachable over HTTP so other tools can use it too
 curl -F "file=@sample.wav" http://127.0.0.1:8799/asr
 ```
 
-Routing: `POST /asr` tries Qwen3-ASR on `<gpu-box-ip>:8790` first (RTX 5080),
+Routing: `POST /asr` tries Qwen3-ASR on `<gpu-box>:8790` first (RTX 5080),
 and falls back to in-process SenseVoice int8 when the host is down. A circuit
 breaker stops the gateway from re-paying the connect timeout on every request
 while the remote is unreachable. Responses carry `engine` and `fallback` so
