@@ -21,8 +21,8 @@ cooldown window, then probed again with a single request.
 Response carries `engine` and `fallback` so callers can tell which one ran.
 
 Run:
-  .venv\\Scripts\\python.exe -m uvicorn asr_service.gateway:app --port 8799
-  (or: .venv\\Scripts\\python.exe asr_service\\gateway.py)
+  windows\\.venv\\Scripts\\python.exe -m uvicorn asr.gateway:app --port 8799
+  (or: windows\\.venv\\Scripts\\python.exe asr\\gateway.py, from repo root)
 """
 
 from __future__ import annotations

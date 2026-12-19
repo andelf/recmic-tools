@@ -10,4 +10,4 @@ logs/
 *.bmp
 
 # One-off scratch analysis scripts
-analysis/_tmp_*.py
+docs/analysis/_tmp_*.py

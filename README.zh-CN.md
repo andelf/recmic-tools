@@ -2,11 +2,26 @@
 
 [English](README.md) | 简体中文
 
-本仓库包含适用于 Windows 平台的 OLYMPUS DR 系列 USB/HID 设备的实用工具与逆向工程脚本。
+本仓库包含 OLYMPUS DR 系列 USB/HID 设备的实用工具与逆向工程脚本，支持 Windows 与 Linux 两个平台。
+
+## 仓库结构
+
+三棵主树 + 共享件：
+
+```
+docs/      调研资料 —— 报告描述符解码、按键对照表、协议笔记、分析脚本、USB 抓包
+windows/   Windows 端（Python）：听写运行时、HID 读取器、悬浮指示器、安装助手；
+           .venv 也建在这里
+linux/     Linux 端（Rust）：`recmic` —— nusb 裸 HID + uinput 动作；见 linux/README.md
+asr/       共享 ASR 后端（HTTP 网关 + GPU 主机服务）。并非 Windows 专属：
+           remote_server.py 就跑在 Linux 机器上
+```
+
+下文所有 Windows 命令默认先 `cd windows`；Linux 端在 `linux/` 中构建。
 
 ## 已稳定功能
 
-仓库根目录下的主要工作流脚本：
+Windows 主工作流（`windows/`）：
 
 - `dictation.py`
   - 主听写运行时（`sherpa-onnx` + SenseVoice，经由 ASR 网关路由）。
@@ -15,10 +30,10 @@
 - `overlay.py`
   - 始终置顶的半透明胶囊浮窗，用于可视化麦克风电平。
   - 独立实现（tkinter + ctypes），不引入额外依赖。
-- `asr_service/`
+- `asr/`（位于顶层——跨平台共享，不属于 Windows 端）
   - HTTP 语音识别服务。优先使用 GPU 主机（`<gpu-box-ip>`）上的 Qwen3-ASR，
     该主机不可达时降级到本地 SenseVoice。
-  - API 与调参说明见 `asr_service/README.md`。
+  - API 与调参说明见 `asr/README.md`。
 - `read_media_keys.py`
   - 实时 HID 读取器及位掩码解析器。
   - 当前按键位映射的权威来源。
@@ -35,37 +50,30 @@
   - `test_live.py`：真实麦克风 → 指示器，同样不需要 HID 设备。
   - `shot.py`：极简 ctypes 截图工具（输出 24 位 BMP，不依赖 Pillow）。
 
-## 当前听写按键映射
+## 按键动作（两端一致）
 
-`dictation.py` 中配置的运行时按键动作：
+按键身份以 32 按钮位图编号为准，权威对照表见
+[`docs/report_descriptor.md`](docs/report_descriptor.md)——Windows 与 Linux
+操作的是同一批物理按键（Windows 的字节下标只是被 pywinusb 的 1 字节
+report-ID 前缀整体平移了 1）。
 
-| 按键            | 动作                      |
-|-----------------|---------------------------|
-| `FAST_BACKWARD` | 按住录音，松开转写并输入  |
-| `NEW`           | 发送 `Esc`                |
-| `F1`            | 发送 `Ctrl+C`             |
-| `F2`            | 输入文本 `continue`       |
-| `F3`            | 发送 `Ctrl+Enter`         |
-| `F4`            | 发送 `Backspace`，按住连发（0.4 秒后开始，约 22 次/秒） |
-| `REW`           | 发送 `Enter`              |
-| `FF`            | 鼠标滚轮向下              |
-| `INSERT_OVER`   | 鼠标滚轮向上              |
+`windows/dictation.py` 中配置；`linux/` 在能力范围内保持一致：
 
-## 仓库结构
+| 按键            | Windows 动作 | Linux 动作 |
+|-----------------|--------------|------------|
+| `FAST_BACKWARD` | 按住录音，松开转写并输入 | 按住＝按下 RightAlt、回弹＝松开（驱动系统语音输入法 push-to-talk） |
+| `NEW` / `BACK`  | 发送 `Esc`   | 发送 `Esc` |
+| `F1`            | 发送 `Ctrl+C` | 同左 |
+| `F2`            | 输入文本 `continue` | 同左 |
+| `F3`            | 发送 `Ctrl+Enter` | 同左 |
+| `F4`            | 按下删一个字符；按住 0.4 秒后连发（约 22 次/秒） | 同左 |
+| `REW`           | 发送 `Enter` | 同左 |
+| `FF`            | 按下滚一格；按住连续下滚 | 同左 |
+| `INSERT_OVER`   | 按下滚一格；按住连续上滚 | 同左 |
 
-- 根目录：
-  - 运行时脚本、安装脚本、按键映射文件及抓包文件（`*.pcap`）。
-- `asr_service/`：
-  - `remote_server.py`：Qwen3-ASR HTTP 服务，运行在 RTX 5080 主机上。
-  - `gateway.py`：本机网关，远端优先、本地兜底。
-  - `smoke_test.py`：端到端自检。
-- `analysis/`：
-  - 协议/pcap 分析脚本及回放实验。
-  - `qwen3_integration_research.md`：Qwen3/Qwen3-ASR 集成可行性快速调研。
-  - `_tmp_*.py` 文件为逆向工程过程中使用的临时探针脚本。
-- `dev/`：
-  - `overlay.py` 的可视化调试工具与截图辅助脚本。任意目录下均可运行：
-    `python dev/overlay_demo.py`。
+**配置文件式改键暂不实现**：现有映射已稳定，且共享配置文件需要改动 Windows
+端代码、而开发机是 Linux 无法验证。设计思路（按按钮编号索引、各端自带字节
+偏移常量）已记录在 `docs/`，以后想捡起来随时可以。
 
 ## 设备/协议发现
 
@@ -86,11 +94,14 @@
 - Python：3.12
 - 推荐使用本地 `.venv` 虚拟环境
 
-依赖项见 `requirements.txt`：
+依赖项见 `windows/requirements.txt`（`.venv` 由 `create_dictation_shortcut.py`
+创建在 `windows/` 下）：
 
 ```powershell
 python -m pip install -r .\requirements.txt
 ```
+
+Linux 端环境：Rust（stable 即可）+ udev 规则，见 `linux/README.md`。
 
 主要依赖包：
 
@@ -199,8 +210,8 @@ python .\dictation.py
 识别后端可通过 HTTP 访问，其他工具也能复用。
 
 ```powershell
-.\start_asr_gateway.bat                                  # 网关监听 127.0.0.1:8799
-python .\asr_service\smoke_test.py                       # 自检两个引擎
+.\start_asr_gateway.bat                                  # 在 windows/ 里执行；网关监听 127.0.0.1:8799
+.\windows\.venv\Scripts\python.exe .\asr\smoke_test.py   # 在仓库根目录执行；自检两个引擎
 ```
 
 ```bash
@@ -220,7 +231,7 @@ curl -F "file=@sample.wav" http://127.0.0.1:8799/asr
 端口随之释放。删掉这个文件夹不会残留任何东西。
 
 启动时会探测 `http://127.0.0.1:8799/health`。若无人应答，则导入
-`asr_service.gateway:app` 并在 `asr-gateway` 线程上用 uvicorn 提供服务
+`asr.gateway:app` 并在 `asr-gateway` 线程上用 uvicorn 提供服务
 （首次应答约 0.5 秒，SenseVoice 兜底引擎随后在后台预热）。若该端口已被
 **其他进程**占用，则直接复用，退出时不会去动它。
 
@@ -252,9 +263,28 @@ sherpa-onnx-sense-voice-zh-en-ja-ko-yue-2024-07-17.tar.bz2
 
 支持中文、英文、日语、韩语、粤语，自动语言检测，并带有 ITN（逆文本规范化）。
 
+## Linux 移植(`linux/`,Rust)
+
+单个二进制 `recmic`:用 [`nusb`](https://crates.io/crates/nusb) 把面板(IF0)和
+boot 键盘(IF6)两个 HID 接口从 `usbhid` 手里抢过来,解码 32 按钮位图,再通过
+`uinput` 虚拟设备执行上面的按键动作。轨迹球(IF5)和音频接口留在内核手里,
+滚动和麦克风收音照常原生工作。
+
+```sh
+cd linux
+sudo ./scripts/install-udev.sh $USER     # 一次性:uaccess + uinput 规则
+cargo build --release
+sudo ./target/release/recmic monitor     # 按按键,看 BTN 编号
+sudo ./target/release/recmic run         # 映射动作生效
+```
+
+`monitor` 是校准工具(`keys_monitor.py` 的移植);`run` 顶替 `dictation.py`
+但不含内置 ASR——听写本身交给系统语音输入法(快退弹性档＝按住 RightAlt)。
+安装细节、按键表、故障排查见 `linux/README.md`。
+
 ## 注意事项
 
-- 分析脚本有意放在 `analysis/` 子目录下，与生产脚本分离。
+- 调研资料(协议笔记、分析脚本、抓包)统一放在 `docs/` 下。
 - `logs/` 与 `*.bmp` 是运行产物和截图，已在 `.gitignore` 中排除。
 - 临时探针脚本后续可根据需要清理，以维护更严格的生产目录结构。
 
@@ -272,5 +302,5 @@ MIT 只覆盖本仓库自身的代码，有两块不在其中：
 `soundfile`（BSD-3-Clause）、`sounddevice`（MIT）、`pywinusb`（BSD）、
 `pynput`（LGPLv3，运行时导入，未做修改）。
 
-`analysis/` 下的 USB 抓包与协议分析是基于自有设备观察得到的原创内容，
+`docs/` 下的 USB 抓包与协议分析是基于自有设备观察得到的原创内容，
 为互操作性目的提供，同样适用 MIT 条款。

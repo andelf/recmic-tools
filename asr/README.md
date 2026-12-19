@@ -9,7 +9,7 @@
 客户端 (dictation.py / curl / 任何 HTTP 调用方)
         │
         ▼
-  本机网关  127.0.0.1:8799          asr_service/gateway.py
+  本机网关  127.0.0.1:8799          asr/gateway.py
         │
         ├── ① 优先  gpu-box Qwen3-ASR   <gpu-box-ip>:8790   （RTX 5080, sm_120）
         │        失败 → 熔断、冷却、自动探测恢复
@@ -49,13 +49,13 @@ start_asr_gateway.bat
 或直接：
 
 ```powershell
-.venv\Scripts\python.exe asr_service\gateway.py
+windows\.venv\Scripts\python.exe asr\gateway.py   # 从仓库根目录
 ```
 
 ### 3. 自检
 
 ```powershell
-.venv\Scripts\python.exe asr_service\smoke_test.py
+windows\.venv\Scripts\python.exe asr\smoke_test.py   # 从仓库根目录
 ```
 
 会依次检查：网关健康、远端可达、auto 走 GPU、local 走 SenseVoice、两引擎结果一致性。
@@ -165,12 +165,12 @@ start_asr_gateway.bat
 ## 相关文件
 
 ```
-asr_service/
+asr/
   remote_server.py      跑在 gpu-box 的 Qwen3-ASR 服务（FastAPI + uvicorn）
   gateway.py            本机网关（优先远端 / 降级本地 / 熔断）
   smoke_test.py         端到端自检
   asr-qwen.service      gpu-box 的 systemd user unit
-start_asr_gateway.bat   本机网关启动脚本
+windows/start_asr_gateway.bat   本机网关启动脚本
 ```
 
 ## 许可证

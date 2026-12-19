@@ -19,7 +19,7 @@ Audio input:
   bars, the dBFS report and the audio sent to ASR all agree.
 
 ASR routing:
-  By default audio is sent to the local ASR gateway (asr_service/gateway.py),
+  By default audio is sent to the local ASR gateway (asr/gateway.py),
   which prefers the Qwen3-ASR GPU box (<gpu-box-ip>) and falls back to the
   in-process SenseVoice model. That gateway is started on a worker thread of
   this process, so there is no second process to lose track of — if this app is
@@ -344,8 +344,8 @@ def encode_wav(audio: np.ndarray, sample_rate: int = SAMPLE_RATE) -> bytes:
 # are ours and both die with the same Ctrl+C anyway; it would not be for a
 # gateway shared with unrelated clients.
 # ──────────────────────────────────────────────────────────────────────────────
-GATEWAY_SCRIPT = Path(__file__).resolve().parent / "asr_service" / "gateway.py"
-WORKSPACE_ROOT = Path(__file__).resolve().parent
+GATEWAY_SCRIPT = Path(__file__).resolve().parent.parent / "asr" / "gateway.py"
+WORKSPACE_ROOT = Path(__file__).resolve().parent.parent
 
 # Set only when *we* are serving the gateway from this process.
 _gateway_server: Optional[Any] = None
@@ -380,7 +380,7 @@ def _serve_gateway(host: str, port: int) -> None:
     try:
         import uvicorn
 
-        from asr_service.gateway import app as gateway_app
+        from asr.gateway import app as gateway_app
     except Exception as exc:  # noqa: BLE001
         _gateway_error = f"import failed: {type(exc).__name__}: {exc}"
         return
@@ -452,7 +452,7 @@ def gateway_engine():
     if _gateway_server is None:
         return None
     try:
-        from asr_service.gateway import local_engine
+        from asr.gateway import local_engine
 
         return local_engine
     except Exception:  # noqa: BLE001

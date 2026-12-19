@@ -7,8 +7,8 @@ Verifies the full routing story end to end:
   3. gateway /asr local  → uses in-process SenseVoice
   4. both engines agree on the same clip
 
-    .venv\\Scripts\\python.exe asr_service\\smoke_test.py
-    .venv\\Scripts\\python.exe asr_service\\smoke_test.py --audio some.wav
+    windows\\.venv\\Scripts\\python.exe asr\\smoke_test.py
+    windows\\.venv\\Scripts\\python.exe asr\\smoke_test.py --audio some.wav
 
 Exit code is non-zero if a hard check fails.
 """

@@ -2,11 +2,30 @@
 
 [简体中文](README.zh-CN.md) | English
 
-This repository contains practical tools and reverse-engineering scripts for an OLYMPUS DR Series USB/HID device on Windows.
+This repository contains practical tools and reverse-engineering scripts for an OLYMPUS DR Series USB/HID device — on Windows and on Linux.
+
+## Repository Layout
+
+Three trees plus shared pieces:
+
+```
+docs/      research material — report-descriptor decode, button map, protocol
+           notes, analysis scripts, USB captures
+windows/   the Windows tool (Python): dictation runtime, HID readers, overlay,
+           setup helper, `.venv` lives here too
+linux/     the Linux tool (Rust): `recmic` — raw HID via nusb, actions via
+           uinput; see linux/README.md
+asr/       the shared ASR backend (HTTP gateway + GPU-box server). Not
+           Windows-specific: remote_server.py runs on a Linux box
+config     deliberately absent for now — see "Config-driven mappings" below
+```
+
+All Windows commands below assume `cd windows` first; the Linux tool is built
+from `linux/`.
 
 ## What Is Stable Now
 
-Primary workflow at repository root:
+Primary workflow on Windows (`windows/`):
 
 - `dictation.py`
   - Main dictation runtime (`sherpa-onnx` + SenseVoice, routed through the ASR gateway).
@@ -15,10 +34,10 @@ Primary workflow at repository root:
 - `overlay.py`
   - The always-on-top translucent "pill" that visualises the microphone level.
   - Standalone tkinter + ctypes; no extra dependency.
-- `asr_service/`
+- `asr/` (top level — shared, not Windows-specific)
   - HTTP ASR service. Prefers Qwen3-ASR on the GPU box (`<gpu-box-ip>`),
     falls back to local SenseVoice when that host is unreachable.
-  - See `asr_service/README.md` for the API and tuning knobs.
+  - See `asr/README.md` for the API and tuning knobs.
 - `read_media_keys.py`
   - Real-time HID reader and bitmask parser.
   - Source of truth for current button-bit mapping.
@@ -35,35 +54,31 @@ Primary workflow at repository root:
   - `test_live.py`: real microphone → indicator, still no HID device needed.
   - `shot.py`: tiny ctypes screen grabber (writes 24-bit BMP, no Pillow).
 
-## Current Dictation Key Actions
+## Key Actions (same on both platforms)
 
-Runtime actions configured in `dictation.py`:
+Buttons are identified by the 32-button bitmap documented in
+[`docs/report_descriptor.md`](docs/report_descriptor.md) — the Windows and
+Linux tools refer to the very same physical buttons (Windows byte indexes are
+just shifted by pywinusb's 1-byte report-ID prefix).
 
-- `FAST_BACKWARD`: hold to record, release to transcribe/type.
-- `NEW`: sends `Esc`.
+Actions configured in `windows/dictation.py`; `linux/` matches where it can:
+
+- `FAST_BACKWARD` (slide spring 快退): Windows — hold to record, release to
+  transcribe/type via the ASR gateway. Linux — hold pushes **RightAlt** down
+  (spring-back releases), i.e. it drives the system dictation IME directly.
+- `NEW` and `BACK`: send `Esc`.
 - `F1`: sends `Ctrl+C`.
 - `F2`: types `continue`.
 - `F3`: sends `Ctrl+Enter`.
-- `F4`: sends `Backspace`; hold to repeat (0.4 s delay, then ~22/s).
+- `F4`: sends `Backspace` once on press; holding repeats (0.4 s delay, ~22/s).
 - `REW`: sends `Enter`.
-- `FF`: mouse wheel down.
-- `INSERT_OVER`: mouse wheel up.
+- `FF`: mouse wheel down (press = one notch, hold repeats).
+- `INSERT_OVER`: mouse wheel up (press = one notch, hold repeats).
 
-## Repository Layout
-
-- Root directory:
-  - Runtime scripts, setup script, key mapping file, and capture files (`*.pcap`).
-- `asr_service/`:
-  - `remote_server.py`: Qwen3-ASR HTTP service, runs on the RTX 5080 box.
-  - `gateway.py`: local gateway with remote-first / local-fallback routing.
-  - `smoke_test.py`: end-to-end self check.
-- `analysis/`:
-  - Protocol/pcap analysis scripts and replay experiments.
-  - `qwen3_integration_research.md`: quick feasibility research for Qwen3/Qwen3-ASR integration.
-  - `_tmp_*.py` files are scratch probes used during reverse engineering.
-- `dev/`:
-  - Visual harnesses for `overlay.py` and the screen-grab helper. Run them from
-    anywhere: `python dev/overlay_demo.py`.
+**Config-driven mappings** are deliberately not implemented yet: the bindings
+above are stable, and a shared config file would need Windows-side changes I
+cannot test from Linux. The plan (button-number keyed, per-platform byte
+offset) is recorded in `docs/` when someone wants to pick it up.
 
 ## Current Device / Protocol Findings
 
@@ -80,11 +95,12 @@ Runtime actions configured in `dictation.py`:
 
 ## Environment
 
-- OS: Windows
-- Python: 3.12
-- Recommended: local `.venv`
+Windows:
 
-Dependencies are listed in `requirements.txt`.
+- OS: Windows, Python 3.12
+- Local `.venv` — created under `windows/` by `create_dictation_shortcut.py`
+
+Dependencies are listed in `windows/requirements.txt`.
 
 ```powershell
 python -m pip install -r .\requirements.txt
@@ -202,8 +218,8 @@ python .\dictation.py
 The recognition backend is now reachable over HTTP so other tools can use it too.
 
 ```powershell
-.\start_asr_gateway.bat                                  # gateway on 127.0.0.1:8799
-python .\asr_service\smoke_test.py                       # verify both engines
+.\start_asr_gateway.bat                                  # from windows/; gateway on 127.0.0.1:8799
+.\windows\.venv\Scripts\python.exe .\asr\smoke_test.py   # from repo root; verify both engines
 ```
 
 ```bash
@@ -225,7 +241,7 @@ dictation app is running, its gateway is running; when it exits, the port is
 released with it. Nothing survives deleting this folder.
 
 On startup the app probes `http://127.0.0.1:8799/health`. If nothing answers it
-imports `asr_service.gateway:app` and serves it with uvicorn on an `asr-gateway`
+imports `asr.gateway:app` and serves it with uvicorn on an `asr-gateway`
 thread (about 0.5 s to first response; the SenseVoice fallback warms up in the
 background afterwards). If *another* process already serves that port, it is
 reused and left untouched on exit.
@@ -259,9 +275,30 @@ sherpa-onnx-sense-voice-zh-en-ja-ko-yue-2024-07-17.tar.bz2
 Covers Chinese, English, Japanese, Korean and Cantonese with automatic language
 detection and inverse text normalisation (ITN).
 
+## Linux Port (`linux/`, Rust)
+
+Single binary `recmic`: claims the panel (IF0) and boot-keyboard (IF6) HID
+interfaces away from `usbhid` with [`nusb`](https://crates.io/crates/nusb),
+decodes the 32-button bitmap, and performs the actions above through a
+`uinput` virtual device. The trackball (IF5) and the audio interfaces stay
+with the kernel, so scrolling and the mic capsule keep working natively.
+
+```sh
+cd linux
+sudo ./scripts/install-udev.sh $USER     # one-time uaccess + uinput rules
+cargo build --release
+sudo ./target/release/recmic monitor     # press keys, see BTN numbers
+sudo ./target/release/recmic run         # mapped actions live
+```
+
+`monitor` is the calibration tool (port of `keys_monitor.py`); `run` replaces
+`dictation.py` minus the in-process ASR — dictation itself is delegated to the
+system's voice-input IME via the RightAlt push-to-talk on the spring detent.
+Setup details, the binding table and troubleshooting: `linux/README.md`.
+
 ## Notes
 
-- Analysis scripts are intentionally separated under `analysis/`.
+- Research material (protocol notes, analysis scripts, captures) lives under `docs/`.
 - `logs/` and `*.bmp` are runtime artefacts and screen captures; both are
   gitignored.
 - Scratch scripts can be cleaned up later if you want a stricter production-only repository layout.
@@ -281,6 +318,6 @@ those before redistributing or using them commercially.
 `uvicorn` / `numpy` / `soundfile` (BSD-3-Clause), `sounddevice` (MIT),
 `pywinusb` (BSD), `pynput` (LGPLv3 — imported at runtime, never modified).
 
-The USB captures and protocol analysis under `analysis/` are original work
+The USB captures and protocol analysis under `docs/` are original work
 derived from observing a device you own; they are provided for interoperability
 and are covered by the same MIT terms.

@@ -21,4 +21,4 @@ echo [*] Remote engine: %QWEN_ASR_URL%
 echo [*] Ctrl+C to stop.
 echo.
 
-".venv\Scripts\python.exe" asr_service\gateway.py
+".venv\Scripts\python.exe" ..\asr\gateway.py
